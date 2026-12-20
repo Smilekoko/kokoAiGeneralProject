@@ -1,0 +1,7 @@
+[package]
+name = "input-core"
+version.workspace = true
+edition.workspace = true
+description = "输入状态机：按键处理、组合文本、光标操作"
+
+[dependencies]

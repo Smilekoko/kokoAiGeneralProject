@@ -1,0 +1,10 @@
+{
+  "name": "deepseek-immersive-translate",
+  "version": "1.0.0",
+  "description": "DeepSeek 滑词翻译与沉浸式双语网页翻译 Chrome 扩展（支持自定义 API Key）",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

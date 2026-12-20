@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">录屏助手</string>
+    <string name="status_idle">当前未录制</string>
+    <string name="status_recording">正在录屏中…</string>
+    <string name="btn_start">开始录屏</string>
+    <string name="btn_stop">停止并保存</string>
+    <string name="switch_audio">同时录制麦克风声音</string>
+    <string name="hint_shutdown_autosave">采用流媒体式 fMP4（每 1 秒实时刷盘）技术：即使突然断电、强制重启或 OTA 重启，已录画面依然保留，开机后自动同步至 Movies/ScreenRecorder。</string>
+    <string name="section_permissions">权限状态（可手动授权）</string>
+    <string name="section_records">已保存的录屏（点击播放）</string>
+    <string name="empty_records">暂无录屏文件</string>
+    <string name="btn_grant">去授权</string>
+    <string name="perm_granted">已授权</string>
+    <string name="perm_not_granted">未授权</string>
+    <string name="notif_channel_name">录屏服务</string>
+    <string name="notif_title">正在录屏</string>
+    <string name="notif_content">fMP4 实时流式落盘中（断电/重启不丢视频）</string>
+    <string name="notif_action_stop">停止并保存</string>
+</resources>

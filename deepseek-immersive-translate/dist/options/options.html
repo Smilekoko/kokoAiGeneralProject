@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设置 - DeepSeek 沉浸式滑词翻译</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="layout">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="logo">DS</div>
+          <div>
+            <h1>DeepSeek 沉浸式滑词翻译</h1>
+            <p>自定义 API Key · 滑词实时流式翻译 · 沉浸式双语对照阅读</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="saveBtn" class="btn primary" type="button">保存设置</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 1. API Config -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>1. DeepSeek API 配置</h2>
+          <a class="ext-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">获取 DeepSeek API Key ↗</a>
+        </div>
+
+        <div class="form-grid">
+          <div class="field full">
+            <label for="apiKey">DeepSeek API Key <span class="req">*</span></label>
+            <div class="input-group">
+              <input id="apiKey" type="password" autocomplete="off" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+              <button id="toggleKeyVisBtn" class="btn ghost" type="button">显示</button>
+            </div>
+            <p class="help">仅存储于本地浏览器 <code>chrome.storage.local</code>，直连你配置的 API 地址，不会上传到任何第三方服务器。</p>
+          </div>
+
+          <div class="field">
+            <label for="baseUrl">API Base URL（接口地址）</label>
+            <input id="baseUrl" type="url" placeholder="https://api.deepseek.com" />
+            <p class="help">默认 <code>https://api.deepseek.com</code>，也可填兼容 OpenAI 协议的中转或代理地址。</p>
+          </div>
+
+          <div class="field">
+            <label for="model">模型选择</label>
+            <div class="input-group">
+              <select id="model"></select>
+              <button id="fetchModelsBtn" class="btn secondary" type="button" title="从接口 /v1/models 实时拉取全部可用模型">拉取模型</button>
+            </div>
+            <p id="modelDesc" class="help"></p>
+          </div>
+
+          <div id="modelCatalogWrap" class="field full model-catalog-wrap" hidden>
+            <div class="catalog-head">
+              <span id="catalogSummary" class="catalog-summary">已从接口拉取 0 个模型</span>
+              <input id="modelSearchInput" class="catalog-search" type="text" placeholder="筛选模型 ID..." />
+            </div>
+            <div id="modelChipList" class="model-chip-list"></div>
+          </div>
+
+          <div class="field full">
+            <label for="customModel">自定义模型 ID（可选，填写后覆盖上方模型选择）</label>
+            <input id="customModel" type="text" placeholder="例如：deepseek-flash / deepseek-v4-pro / deepseek-chat / 其他兼容模型名" />
+          </div>
+        </div>
+
+        <div class="test-bar">
+          <button id="testApiBtn" class="btn secondary" type="button">测试 API 连接</button>
+          <span id="testApiResult" class="test-result"></span>
+        </div>
+      </section>
+
+      <!-- 2. Translation Preferences -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>2. 翻译偏好与提示词</h2>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="targetLang">默认目标语言</label>
+            <select id="targetLang"></select>
+          </div>
+
+          <div class="field">
+            <label for="translationStyle">翻译风格</label>
+            <select id="translationStyle"></select>
+          </div>
+
+          <div class="field full">
+            <label for="customSystemPrompt">自定义 System Prompt（可选，留空使用内置专业翻译指令）</label>
+            <textarea id="customSystemPrompt" rows="3" placeholder="例如：你是资深计算机论文译者，保留常见英文专有名词如 Transformer、Attention，译文力求准确简练。"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Selection Translation -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>3. 滑词翻译与快捷悬停翻译</h2>
+        </div>
+
+        <div class="switch-list">
+          <label class="switch-row">
+            <div>
+              <div class="switch-title">启用网页滑词翻译</div>
+              <div class="switch-desc">鼠标选中任意网页文本后展示 DeepSeek 翻译入口（右键菜单与 <code>Alt+S</code> 始终可用）</div>
+            </div>
+            <input id="enableSelection" type="checkbox" class="toggle" />
+          </label>
+
+          <div class="field inline-field">
+            <label for="selectionTrigger">滑词触发方式</label>
+            <select id="selectionTrigger">
+              <option value="icon">选中后显示悬浮图标，点击翻译（推荐）</option>
+              <option value="instant">选中后立即弹出流式翻译卡片</option>
+              <option value="shortcut">仅通过快捷键 Alt+S 或右键菜单触发</option>
+            </select>
+          </div>
+
+          <label class="switch-row">
+            <div>
+              <div class="switch-title">单词自动启用词典精解卡片（必显音标 + 按需例句与 AI 发音）</div>
+              <div class="switch-desc">划选单词或短语时自动展示美/英音标与词性释义；双语例句与 DeepSeek AI 发音仅在点击按钮后按需触发</div>
+            </div>
+            <input id="enableWordDictionary" type="checkbox" class="toggle" />
+          </label>
+
+          <div class="field inline-field">
+            <label for="ttsVoice">DeepSeek AI 发音音色（点击发音按钮时调用）</label>
+            <div class="input-group">
+              <select id="ttsVoice"></select>
+              <button id="testTtsBtn" class="btn secondary" type="button">试听音色</button>
+            </div>
+          </div>
+
+          <label class="switch-row">
+            <div>
+              <div class="switch-title">启用「悬停段落 + 快捷键」单段双语翻译</div>
+              <div class="switch-desc">将鼠标停在任意段落上，轻按一下快捷键即可原地翻译/还原该段落（类 Immersive Translate 体验）</div>
+            </div>
+            <input id="enableHoverShortcut" type="checkbox" class="toggle" />
+          </label>
+
+          <div class="field inline-field">
+            <label for="hoverModifier">单段悬停快捷键</label>
+            <select id="hoverModifier">
+              <option value="Alt">Alt（默认推荐）</option>
+              <option value="Control">Ctrl</option>
+              <option value="Shift">Shift</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Immersive Page Translation -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>4. 沉浸式双语网页翻译（Immersive Translate 风格）</h2>
+        </div>
+
+        <div class="field full">
+          <label>双语译文视觉样式</label>
+          <div id="themeCards" class="theme-cards"></div>
+        </div>
+
+        <div class="preview-box">
+          <div class="preview-label">实时排版预览</div>
+          <div class="preview-orig">
+            DeepSeek models deliver strong reasoning and fluent multilingual translation directly inside your reading flow.
+          </div>
+          <div id="themePreviewBlock" class="preview-trans" data-theme="quote">
+            DeepSeek 模型能够在你的阅读流中直接提供强大的推理能力与流畅的多语言翻译体验。
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top: 16px;">
+          <div class="field">
+            <label for="displayMode">默认显示模式</label>
+            <select id="displayMode">
+              <option value="bilingual">双语对照（原文 + 译文）</option>
+              <option value="translationOnly">仅译文模式</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="showFloatingBall">网页右侧悬浮控制球</label>
+            <div class="checkbox-box">
+              <input id="showFloatingBall" type="checkbox" class="toggle" />
+              <span>在网页右侧边缘显示沉浸式翻译快捷开关</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="batchSize">单次批量合并段落数：<strong id="batchSizeVal">4</strong> 段</label>
+            <input id="batchSize" type="range" min="1" max="8" step="1" />
+            <p class="help">合并邻近短段落一次请求，可大幅提速并保持上下文术语一致（推荐 3~5）。</p>
+          </div>
+
+          <div class="field">
+            <label for="concurrency">最大并发请求数：<strong id="concurrencyVal">4</strong></label>
+            <input id="concurrency" type="range" min="1" max="8" step="1" />
+            <p class="help">并发越高整页翻译越快；若频繁遇到 429 限流可适当调低。</p>
+          </div>
+
+          <div class="field full">
+            <label for="excludedDomains">排除域名列表（每行一个域名，不触发悬浮球与自动滑词）</label>
+            <textarea id="excludedDomains" rows="3" placeholder="localhost&#10;127.0.0.1&#10;example.com"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Maintenance -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>5. 缓存与配置管理</h2>
+        </div>
+        <div class="util-bar">
+          <button id="clearCacheBtn" class="btn ghost" type="button">清空译文缓存</button>
+          <button id="exportBtn" class="btn ghost" type="button">导出配置 JSON</button>
+          <button id="importBtn" class="btn ghost" type="button">导入配置 JSON</button>
+          <input id="importFile" type="file" accept="application/json" hidden />
+          <button id="resetBtn" class="btn danger" type="button">恢复默认设置</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.suo
+*.user
+*.swp
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+
+# .NET / C#
+**/bin/
+**/obj/
+
+# Rust
+**/target/
+
+# Node.js
+node_modules/
+
+# C++ / CMake
+out/
+cmake-build-*/

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepSeek 沉浸式翻译</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo">DS</div>
+        <div>
+          <div class="title">DeepSeek 沉浸式翻译</div>
+          <div class="subtitle">滑词翻译 · 双语网页阅读</div>
+        </div>
+      </div>
+      <button id="apiStatusBtn" class="status-pill warn" type="button" title="点击配置 API Key">
+        <span class="dot"></span>
+        <span id="apiStatusText">未配置 Key</span>
+      </button>
+    </header>
+
+    <section class="card hero-card">
+      <button id="toggleImmersiveBtn" class="primary-action" type="button">
+        <span class="btn-icon">译</span>
+        <span id="toggleImmersiveText">开启沉浸式双语翻译</span>
+        <span class="kbd">Alt+T</span>
+      </button>
+
+      <div class="mode-row">
+        <span class="row-label">显示模式</span>
+        <div class="segmented" role="group" aria-label="显示模式">
+          <button id="modeBilingual" class="seg-btn active" type="button" data-mode="bilingual">双语对照</button>
+          <button id="modeOnly" class="seg-btn" type="button" data-mode="translationOnly">仅译文</button>
+        </div>
+      </div>
+
+      <div id="pageHint" class="page-hint">悬停段落按 Alt 可快速单段双语翻译</div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="control-grid">
+        <label class="field">
+          <span>目标语言</span>
+          <select id="targetLangSelect"></select>
+        </label>
+        <label class="field">
+          <span>双语样式</span>
+          <select id="themeSelect"></select>
+        </label>
+      </div>
+      <div class="field full">
+        <div class="field-label-row">
+          <span>DeepSeek 模型</span>
+          <button id="refreshModelsBtn" class="link-btn" type="button" title="从接口 /v1/models 刷新全部可用模型">↻ 刷新模型列表</button>
+        </div>
+        <select id="modelSelect"></select>
+      </div>
+    </section>
+
+    <section class="card quick-card">
+      <div class="quick-header">
+        <span class="section-title">快速输入翻译</span>
+        <span class="hint-mini">Ctrl + Enter 发送</span>
+      </div>
+      <textarea id="quickInput" rows="3" placeholder="粘贴或输入任意文本，由 DeepSeek 实时流式翻译..."></textarea>
+      <div class="quick-actions">
+        <button id="quickClearBtn" class="ghost-btn" type="button">清空</button>
+        <button id="quickTranslateBtn" class="mini-primary-btn" type="button">立即翻译</button>
+      </div>
+      <div id="quickOutputWrap" class="quick-output-wrap" hidden>
+        <div class="quick-output-bar">
+          <span id="quickModelTag">DeepSeek</span>
+          <button id="quickCopyBtn" class="link-btn" type="button">复制译文</button>
+        </div>
+        <div id="quickOutput" class="quick-output"></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span class="shortcuts">滑词快捷键 <code>Alt+S</code></span>
+      <button id="openOptionsBtn" class="settings-link" type="button">⚙ 完整设置 / 配置 API Key</button>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

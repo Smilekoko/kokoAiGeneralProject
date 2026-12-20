@@ -1,0 +1,17 @@
+# Rust
+/target
+
+# Android
+/android/.gradle
+/android/**/build
+local.properties
+*.iml
+
+# Windows build
+out/
+cmake-build-*/
+
+# IDE
+.idea/
+.vscode/
+*.swp

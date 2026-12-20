@@ -1,0 +1,7 @@
+[package]
+name = "chinese-engine"
+version.workspace = true
+edition.workspace = true
+description = "中文拼音引擎：拼音解析、词典、候选生成"
+
+[dependencies]

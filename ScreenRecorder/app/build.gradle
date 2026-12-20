@@ -1,0 +1,43 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.screenrecorder.app'
+    compileSdk 33
+
+    defaultConfig {
+        applicationId "com.screenrecorder.app"
+        minSdk 24
+        targetSdk 33
+        versionCode 2
+        versionName "1.1.0"
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "ScreenRecorder_v${defaultConfig.versionName}_${variant.buildType.name}.apk"
+        }
+    }
+}
+
+dependencies {
+}

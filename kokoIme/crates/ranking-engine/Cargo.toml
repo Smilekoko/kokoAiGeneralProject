@@ -1,0 +1,7 @@
+[package]
+name = "ranking-engine"
+version.workspace = true
+edition.workspace = true
+description = "候选排序：词频、上下文、AI 重排"
+
+[dependencies]

@@ -1,0 +1,10 @@
+[package]
+name = "ffi-api"
+version.workspace = true
+edition.workspace = true
+description = "跨平台 FFI 接口：Android JNI 与 Windows TSF 的统一调用入口"
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
