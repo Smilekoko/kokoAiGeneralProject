@@ -10,6 +10,7 @@
 | [`ScreenRecorder/`](./ScreenRecorder) | **Android 录屏助手 App**（`com.screenrecorder.app`）：采用流媒体式 fMP4（每 1 秒按关键帧实时落盘并 `fsync`）的 Android 端录屏应用，支持同步录制麦克风声音；在突然断电、强制重启或 OTA 重启时仍保留已录画面，并在下次开机时自动恢复同步至相册 `Movies/ScreenRecorder`。 | Java、Android SDK (MediaCodec / fMP4)、Gradle | 源码入口：`ScreenRecorder/app/src/main/java/com/screenrecorder/app/` |
 | [`deepseek-immersive-translate/`](./deepseek-immersive-translate) | **DeepSeek 沉浸式滑词翻译**：基于 DeepSeek API（及 OpenAI 兼容接口）的 Chrome Manifest V3 浏览器翻译扩展，提供视口优先的沉浸式双语网页对照翻译、划词实时流式翻译、单词/短语词典卡片（含音标、按需例句与 TTS 发音）以及弹窗快速翻译。 | JavaScript、Chrome Extension (Manifest V3)、Node.js 构建脚本 | [deepseek-immersive-translate/README.md](./deepseek-immersive-translate/README.md) |
 | [`kokoIme/`](./kokoIme) | **KokoType 跨平台输入法**（当前为脚手架阶段）：支持中文拼音与英文输入的跨平台输入法，首批覆盖 Android 与 Windows。共享核心负责输入状态机、中英文引擎与候选排序，各端使用原生界面接入。 | Rust（共享核心 + FFI）、Android (Kotlin / JNI)、Windows (C++ / COM TSF) | [kokoIme/README.md](./kokoIme/README.md) |
+| [`LeiGodAutoPause/`](./LeiGodAutoPause) | **雷神自动暂停**（`LeiGodAutoPause.exe`）：Windows 托盘小工具，在键鼠空闲 5 分钟、雷神客户端退出、或系统关机/睡眠前自动调用官方接口暂停雷神加速器计时；支持令牌/手机号密码登录、开机自启、托盘常驻与日志。 | C# (.NET Framework 4.x WinForms) | [LeiGodAutoPause/README.md](./LeiGodAutoPause/README.md) |
 
 ## 各项目简要说明
 
@@ -28,3 +29,7 @@
 ### 4. `kokoIme`
 - **适用场景**：自研跨平台中英文输入法（含规划中的本地/云端 AI 候选优化能力）。
 - **核心文件**：`crates/`（Rust 共享引擎工作区）、`android/`（Android `InputMethodService` 工程）、`windows/tsf-adapter/`（Windows TSF 适配层占位目录）。
+
+### 5. `LeiGodAutoPause`
+- **适用场景**：Windows 上使用雷神加速器时经常忘记手动暂停，导致时长被白白消耗。
+- **核心文件**：`LeiGodAutoPause.exe`（可直接运行）、`src/`（C# 源码）、`build.ps1`（调用系统自带 `csc.exe` 一键编译）。
