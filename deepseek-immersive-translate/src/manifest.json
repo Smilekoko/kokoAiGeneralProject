@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "DeepSeek 沉浸式滑词翻译",
   "short_name": "DeepSeek翻译",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "由 DeepSeek 驱动的 Chrome 滑词翻译与沉浸式双语网页翻译插件，支持自定义 API Key、实时流式翻译与多种双语排版样式。",
   "icons": {
     "16": "icons/icon16.png",

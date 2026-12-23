@@ -3,8 +3,7 @@
 'use strict';
 
 // ===== src/shared/config.js =====
-const STORAGE_KEY = 'ds_translate_config_v1';
-const LANGUAGES = [
+const STORAGE_KEY = 'ds_translate_config_v1';const LANGUAGES = [
   { code: 'zh-CN', name: '简体中文', englishName: 'Simplified Chinese' },
   { code: 'zh-TW', name: '繁體中文', englishName: 'Traditional Chinese' },
   { code: 'en', name: 'English', englishName: 'English' },
@@ -14,8 +13,7 @@ const LANGUAGES = [
   { code: 'de', name: 'Deutsch', englishName: 'German' },
   { code: 'es', name: 'Español', englishName: 'Spanish' },
   { code: 'ru', name: 'Русский', englishName: 'Russian' }
-];
-const MODELS = [
+];const MODELS = [
   {
     id: 'deepseek-flash',
     label: 'DeepSeek-V4.1-Flash (deepseek-flash)',
@@ -44,8 +42,7 @@ const MODELS = [
     ownedBy: 'deepseek',
     isPreset: true
   }
-];
-const TRANSLATION_STYLES = [
+];const TRANSLATION_STYLES = [
   {
     id: 'natural',
     label: '自然流畅',
@@ -71,19 +68,16 @@ const TRANSLATION_STYLES = [
     label: '词典精解（适合单词/短语）',
     instruction: 'If the input is a single word or short phrase, provide phonetic/part-of-speech if applicable, concise definitions, and one natural example sentence. For full sentences, provide an accurate fluent translation.'
   }
-];
-const BILINGUAL_THEMES = [
+];const BILINGUAL_THEMES = [
   { id: 'subtle', label: '柔和双语', description: '淡雅间距，贴近原生阅读体验' },
   { id: 'underline', label: '虚线下划线', description: '底部虚线标注，轻量清晰' },
   { id: 'quote', label: '引用左边框', description: '左侧蓝色竖线，经典沉浸式风格' },
   { id: 'card', label: '浅色卡片', description: '柔和底色包裹，视觉层次分明' },
   { id: 'highlight', label: '柔和荧光', description: '轻度高亮衬底，重点突出译文' }
-];
-const TTS_VOICES = [
+];const TTS_VOICES = [
   { id: 'stella', label: 'Stella（DeepSeek 自然女声 · 推荐）' },
   { id: 'tide', label: 'Tide（DeepSeek 沉稳男声）' }
-];
-const DEFAULT_CONFIG = {
+];const DEFAULT_CONFIG = {
   apiKey: '',
   baseUrl: 'https://api.deepseek.com',
   model: 'deepseek-flash',
@@ -103,18 +97,18 @@ const DEFAULT_CONFIG = {
   bilingualTheme: 'quote',
   displayMode: 'bilingual', // 'bilingual' | 'translationOnly'
   showFloatingBall: true,
+  // 右侧悬浮控制条（小侧边栏）的中心点位置，占视口高度的百分比，上下拖动后保存
+  fabTopPercent: 56,
   enableHoverShortcut: true,
   hoverModifier: 'Alt', // 'Alt' | 'Control' | 'Shift'
   batchSize: 4,
   concurrency: 4,
   excludedDomains: ['localhost', '127.0.0.1']
-};
-function getEffectiveModel(config) {
+};function getEffectiveModel(config) {
   const custom = (config.customModel || '').trim();
   if (custom) return custom;
   return config.model || DEFAULT_CONFIG.model;
-}
-function normalizeBaseUrl(rawUrl) {
+}function normalizeBaseUrl(rawUrl) {
   let url = (rawUrl || DEFAULT_CONFIG.baseUrl).trim();
   if (!url) url = DEFAULT_CONFIG.baseUrl;
   url = url.replace(/\/+$/, '');
@@ -128,8 +122,7 @@ function normalizeBaseUrl(rawUrl) {
     return `${url}/chat/completions`;
   }
   return `${url}/v1/chat/completions`;
-}
-function normalizeModelsUrl(rawUrl) {
+}function normalizeModelsUrl(rawUrl) {
   let url = (rawUrl || DEFAULT_CONFIG.baseUrl).trim();
   if (!url) url = DEFAULT_CONFIG.baseUrl;
   url = url.replace(/\/+$/, '');
@@ -143,8 +136,7 @@ function normalizeModelsUrl(rawUrl) {
     return `${url}/models`;
   }
   return `${url}/v1/models`;
-}
-function normalizeTtsUrl(rawUrl) {
+}function normalizeTtsUrl(rawUrl) {
   let url = (rawUrl || DEFAULT_CONFIG.baseUrl).trim();
   if (!url) url = DEFAULT_CONFIG.baseUrl;
   url = url.replace(/\/+$/, '');
@@ -161,8 +153,7 @@ function normalizeTtsUrl(rawUrl) {
     return `${url}/tools/tts`;
   }
   return `${url}/v1/tools/tts`;
-}
-function buildModelCatalog(fetchedModels = []) {
+}function buildModelCatalog(fetchedModels = []) {
   const presetMap = new Map(MODELS.map((m) => [m.id, m]));
   const fetchedList = [];
   const fetchedIds = new Set();
@@ -199,14 +190,11 @@ function buildModelCatalog(fetchedModels = []) {
     presets: fallbackPresets,
     all: [...fetchedList, ...fallbackPresets]
   };
-}
-function getLanguageMeta(code) {
+}function getLanguageMeta(code) {
   return LANGUAGES.find((l) => l.code === code) || LANGUAGES[0];
-}
-function getStyleMeta(id) {
+}function getStyleMeta(id) {
   return TRANSLATION_STYLES.find((s) => s.id === id) || TRANSLATION_STYLES[0];
-}
-function isDomainExcluded(hostname, excludedDomains = []) {
+}function isDomainExcluded(hostname, excludedDomains = []) {
   if (!hostname) return false;
   const host = hostname.toLowerCase();
   return excludedDomains.some((raw) => {
@@ -216,8 +204,7 @@ function isDomainExcluded(hostname, excludedDomains = []) {
     if (host.endsWith(`.${rule}`)) return true;
     return false;
   });
-}
-function mergeConfig(stored) {
+}function mergeConfig(stored) {
   return {
     ...DEFAULT_CONFIG,
     ...(stored || {}),
@@ -228,15 +215,13 @@ function mergeConfig(stored) {
       ? stored.excludedDomains
       : DEFAULT_CONFIG.excludedDomains
   };
-}
-function isExtensionContextValid() {
+}function isExtensionContextValid() {
   try {
     return Boolean(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id);
   } catch {
     return false;
   }
-}
-async function safeRuntimeSendMessage(message) {
+}async function safeRuntimeSendMessage(message) {
   if (!isExtensionContextValid()) {
     return {
       ok: false,
@@ -257,8 +242,7 @@ async function safeRuntimeSendMessage(message) {
     }
     return { ok: false, code: 'RUNTIME_ERROR', error: msg || '通信失败' };
   }
-}
-async function loadConfig() {
+}async function loadConfig() {
   if (!isExtensionContextValid()) return mergeConfig(null);
   try {
     const data = await chrome.storage.local.get(STORAGE_KEY);
@@ -266,8 +250,7 @@ async function loadConfig() {
   } catch {
     return mergeConfig(null);
   }
-}
-async function saveConfig(partial) {
+}async function saveConfig(partial) {
   const current = await loadConfig();
   const next = mergeConfig({ ...current, ...partial });
   if (isExtensionContextValid()) {
@@ -295,8 +278,7 @@ const RE_LATIN = /[A-Za-z]/g;
 const RE_LETTER_OR_CJK = /[A-Za-z\u00c0-\u024f\u0400-\u04ff\u3040-\u30ff\uac00-\ud7af\u4e00-\u9fff]/g;
 const RE_URL_ONLY = /^(https?:\/\/|www\.|mailto:)[^\s]+$/i;
 const RE_EMAIL_ONLY = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const RE_NUMBER_UNIT_ONLY = /^[\s\d.,:%$€£¥+\-*/=<>()[\]{}|\\/~^@#!?'"`·•–—]+$/;
-function shouldSkipTextForImmersive(rawText, targetLang = 'zh-CN') {
+const RE_NUMBER_UNIT_ONLY = /^[\s\d.,:%$€£¥+\-*/=<>()[\]{}|\\/~^@#!?'"`·•–—]+$/;function shouldSkipTextForImmersive(rawText, targetLang = 'zh-CN') {
   const text = (rawText || '').replace(/\s+/g, ' ').trim();
   if (!text) return true;
   if (text.length < 2) return true;
@@ -335,8 +317,7 @@ function shouldSkipTextForImmersive(rawText, targetLang = 'zh-CN') {
 
 // ===== src/shared/audio-player.js =====
 let activeAudioCtx = null;
-let activeAudioSource = null;
-function stopActiveSpeech() {
+let activeAudioSource = null;function stopActiveSpeech() {
   if (activeAudioSource) {
     try {
       activeAudioSource.onended = null;
@@ -440,8 +421,7 @@ function playViaBrowserSpeech(text, langCode, onEnded) {
 /**
  * Plays pronunciation strictly when invoked by user click.
  * Uses DeepSeek AI TTS (/v1/tools/tts) first, with graceful browser SpeechSynthesis fallback.
- */
-async function playAiSpeech({
+ */async function playAiSpeech({
   text,
   lang = 'en',
   voiceId = '',
@@ -505,8 +485,7 @@ async function playAiSpeech({
 /**
  * Computes a viewport-safe (left, top) position for the selection popover,
  * dynamically adapting as the popover's rendered height grows or shrinks.
- */
-function computePopoverPosition({
+ */function computePopoverPosition({
   anchor = {},
   popoverWidth = 390,
   popoverHeight = 240,
@@ -589,6 +568,50 @@ function computePopoverPosition({
     top: Math.round(clamp(top, safeMargin, maxTop)),
     placement
   };
+}
+
+// ===== src/shared/fab-position.js =====
+/**
+ * 右侧悬浮翻译控制条（小侧边栏）的纵向位置计算。
+ * 位置以「元素中心点占视口高度的百分比」保存（默认 56）。
+ */
+const DEFAULT_FAB_TOP_PERCENT = 56;
+
+/** 把中心点像素值限制在视口内（上下留出 margin，元素整体不超出屏幕） */
+function clampFabCenterY(centerY, { height = 0, viewportHeight = 0, margin = 8 } = {}) {
+  const vh = Number(viewportHeight);
+  const raw = Number(centerY);
+  if (!Number.isFinite(vh) || vh <= 0) {
+    return Number.isFinite(raw) ? raw : 0;
+  }
+  const safeMargin = Math.max(0, Number(margin) || 0);
+  const half = Math.max(0, Number(height) || 0) / 2;
+  const min = half + safeMargin;
+  const max = Math.max(min, vh - half - safeMargin);
+  if (!Number.isFinite(raw)) return min;
+  return Math.min(max, Math.max(min, raw));
+}
+
+/** 中心点像素 → 视口高度百分比 */
+function centerYToPercent(centerY, viewportHeight) {
+  const vh = Number(viewportHeight);
+  if (!Number.isFinite(vh) || vh <= 0) return DEFAULT_FAB_TOP_PERCENT;
+  const raw = Number(centerY);
+  if (!Number.isFinite(raw)) return DEFAULT_FAB_TOP_PERCENT;
+  return (raw / vh) * 100;
+}
+
+/** 把保存的百分比夹到合法范围；非法值回落到默认位置 */
+function clampFabTopPercent(percent, { height = 0, viewportHeight = 0, margin = 8 } = {}) {
+  const raw = Number(percent);
+  const vh = Number(viewportHeight);
+  if (!Number.isFinite(vh) || vh <= 0) {
+    if (!Number.isFinite(raw)) return DEFAULT_FAB_TOP_PERCENT;
+    return Math.min(100, Math.max(0, raw));
+  }
+  const basePercent = Number.isFinite(raw) ? raw : DEFAULT_FAB_TOP_PERCENT;
+  const centerPx = (basePercent / 100) * vh;
+  return centerYToPercent(clampFabCenterY(centerPx, { height, viewportHeight: vh, margin }), vh);
 }
 
 // ===== src/content/styles.js =====
@@ -1274,6 +1297,17 @@ const SHADOW_UI_CSS = `
   display: flex;
   align-items: center;
   user-select: none;
+  cursor: grab;
+  /* 允许用手指上下拖动，而不是触发页面滚动 */
+  touch-action: none;
+}
+
+.ds-fab-wrap.ds-fab-dragging {
+  cursor: grabbing;
+}
+
+.ds-fab-wrap.ds-fab-dragging .ds-fab-panel {
+  transition: none;
 }
 
 .ds-fab-panel {
@@ -3156,19 +3190,25 @@ class ImmersiveController {
         this.fabWrap.remove();
         this.fabWrap = null;
       }
+      if (this._fabDragCleanup) {
+        this._fabDragCleanup();
+        this._fabDragCleanup = null;
+      }
       return;
     }
 
     if (this.fabWrap) {
       this.updateFloatingBall();
+      this.applyFloatingBallPosition();
       return;
     }
 
     const wrap = document.createElement('div');
     wrap.className = 'ds-fab-wrap';
+    wrap.title = '按住上下拖动可调整位置';
     wrap.innerHTML = `
       <div class="ds-fab-panel">
-        <button class="ds-fab-main" type="button" title="DeepSeek 沉浸式翻译 (Alt+T)">
+        <button class="ds-fab-main" type="button" title="DeepSeek 沉浸式翻译 (Alt+T) · 按住上下拖动可移动">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/>
             <path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/>
@@ -3203,7 +3243,113 @@ class ImmersiveController {
 
     this.shadowRoot.appendChild(wrap);
     this.fabWrap = wrap;
+    this.applyFloatingBallPosition();
+    this.setupFloatingBallDrag(wrap);
     this.updateFloatingBall();
+  }
+
+  /** 按保存的百分比摆放侧边悬浮条（中心点对齐 top 值） */
+  applyFloatingBallPosition() {
+    if (!this.fabWrap) return;
+    if (this.fabWrap.classList.contains('ds-fab-dragging')) return;
+    const rect = this.fabWrap.getBoundingClientRect();
+    const percent = clampFabTopPercent(this.getConfig().fabTopPercent, {
+      height: rect.height || 40,
+      viewportHeight: window.innerHeight
+    });
+    this.fabWrap.style.top = `${percent}%`;
+  }
+
+  /** 小侧边栏：按住上下拖动调整位置，拖动结果写入 fabTopPercent 并跨页面记忆 */
+  setupFloatingBallDrag(wrap) {
+    if (this._fabDragCleanup) {
+      this._fabDragCleanup();
+      this._fabDragCleanup = null;
+    }
+
+    let drag = null;
+    let suppressClick = false;
+
+    const onPointerMove = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const deltaY = e.clientY - drag.startY;
+      if (!drag.moved) {
+        if (Math.abs(deltaY) < 4) return;
+        drag.moved = true;
+        wrap.classList.add('ds-fab-dragging');
+      }
+      e.preventDefault();
+      const height = Math.max(drag.height, wrap.getBoundingClientRect().height);
+      const centerY = clampFabCenterY(drag.startCenterY + deltaY, {
+        height,
+        viewportHeight: window.innerHeight
+      });
+      wrap.style.top = `${Math.round(centerY)}px`;
+    };
+
+    const finishDrag = (e) => {
+      if (!drag || (e && e.pointerId !== drag.pointerId)) return;
+      const moved = drag.moved;
+      drag = null;
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', finishDrag, true);
+      window.removeEventListener('pointercancel', finishDrag, true);
+      wrap.classList.remove('ds-fab-dragging');
+      if (!moved) return;
+
+      // 拖动结束后紧跟的 click 不应该误触发按钮
+      suppressClick = true;
+      setTimeout(() => {
+        suppressClick = false;
+      }, 300);
+
+      const rect = wrap.getBoundingClientRect();
+      const centerY = rect.top + rect.height / 2;
+      const percent = clampFabTopPercent(centerYToPercent(centerY, window.innerHeight), {
+        height: rect.height,
+        viewportHeight: window.innerHeight
+      });
+      wrap.style.top = `${percent}%`;
+      saveConfig({ fabTopPercent: Number(percent.toFixed(2)) }).catch(() => {});
+    };
+
+    const onPointerDown = (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.isPrimary === false) return;
+      suppressClick = false;
+      const rect = wrap.getBoundingClientRect();
+      drag = {
+        pointerId: e.pointerId,
+        startY: e.clientY,
+        startCenterY: rect.top + rect.height / 2,
+        height: rect.height,
+        moved: false
+      };
+      window.addEventListener('pointermove', onPointerMove, true);
+      window.addEventListener('pointerup', finishDrag, true);
+      window.addEventListener('pointercancel', finishDrag, true);
+    };
+
+    const onClickCapture = (e) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    const onWindowResize = () => {
+      this.applyFloatingBallPosition();
+    };
+
+    wrap.addEventListener('pointerdown', onPointerDown);
+    wrap.addEventListener('click', onClickCapture, true);
+    window.addEventListener('resize', onWindowResize, { passive: true });
+    this._fabDragCleanup = () => {
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', finishDrag, true);
+      window.removeEventListener('pointercancel', finishDrag, true);
+      window.removeEventListener('resize', onWindowResize);
+    };
   }
 
   updateFloatingBall() {

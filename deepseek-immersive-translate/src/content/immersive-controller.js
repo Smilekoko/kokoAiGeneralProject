@@ -542,19 +542,25 @@ class ImmersiveController {
         this.fabWrap.remove();
         this.fabWrap = null;
       }
+      if (this._fabDragCleanup) {
+        this._fabDragCleanup();
+        this._fabDragCleanup = null;
+      }
       return;
     }
 
     if (this.fabWrap) {
       this.updateFloatingBall();
+      this.applyFloatingBallPosition();
       return;
     }
 
     const wrap = document.createElement('div');
     wrap.className = 'ds-fab-wrap';
+    wrap.title = '按住上下拖动可调整位置';
     wrap.innerHTML = `
       <div class="ds-fab-panel">
-        <button class="ds-fab-main" type="button" title="DeepSeek 沉浸式翻译 (Alt+T)">
+        <button class="ds-fab-main" type="button" title="DeepSeek 沉浸式翻译 (Alt+T) · 按住上下拖动可移动">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/>
             <path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/>
@@ -589,7 +595,113 @@ class ImmersiveController {
 
     this.shadowRoot.appendChild(wrap);
     this.fabWrap = wrap;
+    this.applyFloatingBallPosition();
+    this.setupFloatingBallDrag(wrap);
     this.updateFloatingBall();
+  }
+
+  /** 按保存的百分比摆放侧边悬浮条（中心点对齐 top 值） */
+  applyFloatingBallPosition() {
+    if (!this.fabWrap) return;
+    if (this.fabWrap.classList.contains('ds-fab-dragging')) return;
+    const rect = this.fabWrap.getBoundingClientRect();
+    const percent = clampFabTopPercent(this.getConfig().fabTopPercent, {
+      height: rect.height || 40,
+      viewportHeight: window.innerHeight
+    });
+    this.fabWrap.style.top = `${percent}%`;
+  }
+
+  /** 小侧边栏：按住上下拖动调整位置，拖动结果写入 fabTopPercent 并跨页面记忆 */
+  setupFloatingBallDrag(wrap) {
+    if (this._fabDragCleanup) {
+      this._fabDragCleanup();
+      this._fabDragCleanup = null;
+    }
+
+    let drag = null;
+    let suppressClick = false;
+
+    const onPointerMove = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const deltaY = e.clientY - drag.startY;
+      if (!drag.moved) {
+        if (Math.abs(deltaY) < 4) return;
+        drag.moved = true;
+        wrap.classList.add('ds-fab-dragging');
+      }
+      e.preventDefault();
+      const height = Math.max(drag.height, wrap.getBoundingClientRect().height);
+      const centerY = clampFabCenterY(drag.startCenterY + deltaY, {
+        height,
+        viewportHeight: window.innerHeight
+      });
+      wrap.style.top = `${Math.round(centerY)}px`;
+    };
+
+    const finishDrag = (e) => {
+      if (!drag || (e && e.pointerId !== drag.pointerId)) return;
+      const moved = drag.moved;
+      drag = null;
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', finishDrag, true);
+      window.removeEventListener('pointercancel', finishDrag, true);
+      wrap.classList.remove('ds-fab-dragging');
+      if (!moved) return;
+
+      // 拖动结束后紧跟的 click 不应该误触发按钮
+      suppressClick = true;
+      setTimeout(() => {
+        suppressClick = false;
+      }, 300);
+
+      const rect = wrap.getBoundingClientRect();
+      const centerY = rect.top + rect.height / 2;
+      const percent = clampFabTopPercent(centerYToPercent(centerY, window.innerHeight), {
+        height: rect.height,
+        viewportHeight: window.innerHeight
+      });
+      wrap.style.top = `${percent}%`;
+      saveConfig({ fabTopPercent: Number(percent.toFixed(2)) }).catch(() => {});
+    };
+
+    const onPointerDown = (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.isPrimary === false) return;
+      suppressClick = false;
+      const rect = wrap.getBoundingClientRect();
+      drag = {
+        pointerId: e.pointerId,
+        startY: e.clientY,
+        startCenterY: rect.top + rect.height / 2,
+        height: rect.height,
+        moved: false
+      };
+      window.addEventListener('pointermove', onPointerMove, true);
+      window.addEventListener('pointerup', finishDrag, true);
+      window.addEventListener('pointercancel', finishDrag, true);
+    };
+
+    const onClickCapture = (e) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    const onWindowResize = () => {
+      this.applyFloatingBallPosition();
+    };
+
+    wrap.addEventListener('pointerdown', onPointerDown);
+    wrap.addEventListener('click', onClickCapture, true);
+    window.addEventListener('resize', onWindowResize, { passive: true });
+    this._fabDragCleanup = () => {
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', finishDrag, true);
+      window.removeEventListener('pointercancel', finishDrag, true);
+      window.removeEventListener('resize', onWindowResize);
+    };
   }
 
   updateFloatingBall() {

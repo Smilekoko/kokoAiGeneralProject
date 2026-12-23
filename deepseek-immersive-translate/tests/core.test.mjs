@@ -22,6 +22,12 @@ import {
 import { shouldSkipTextForImmersive } from '../src/shared/lang-detect.js';
 import { computePopoverPosition } from '../src/shared/popover-layout.js';
 import {
+  DEFAULT_FAB_TOP_PERCENT,
+  centerYToPercent,
+  clampFabCenterY,
+  clampFabTopPercent
+} from '../src/shared/fab-position.js';
+import {
   formatWordDictionaryPlainText,
   isWordOrPhraseQuery,
   parseWordDictionaryResponse,
@@ -288,4 +294,35 @@ test('computePopoverPosition keeps popover inside viewport as height grows dynam
   });
   assert.equal(dragged.left, 600);
   assert.equal(dragged.top, 800 - 12 - 460);
+});
+
+test('floating sidebar drag helpers clamp position inside the viewport', () => {
+  // 正常拖动：中心点跟随位移
+  assert.equal(clampFabCenterY(400 + 60, { height: 40, viewportHeight: 800 }), 460);
+  // 拖到最上面：中心点不能越过半个高度 + 边距
+  assert.equal(clampFabCenterY(-100, { height: 40, viewportHeight: 800 }), 28);
+  // 拖到最下面：中心点不能越过底部
+  assert.equal(clampFabCenterY(9999, { height: 40, viewportHeight: 800 }), 800 - 28);
+  // 视口很矮时上下界也不会反转
+  assert.equal(clampFabCenterY(500, { height: 40, viewportHeight: 50 }), 28);
+});
+
+test('floating sidebar position converts between pixels and stored percentage', () => {
+  assert.equal(centerYToPercent(400, 800), 50);
+  assert.equal(clampFabTopPercent(50, { height: 40, viewportHeight: 800 }), 50);
+  // 0% 会被拉到「刚好不露出屏幕」的最上方
+  const top = clampFabTopPercent(0, { height: 40, viewportHeight: 800 });
+  assert.ok(Math.abs(top - 3.5) < 1e-9);
+  const bottom = clampFabTopPercent(120, { height: 40, viewportHeight: 800 });
+  assert.ok(bottom <= 100 && Math.abs(bottom - 96.5) < 1e-9);
+  // 非法值回落到默认位置（默认在视口内）
+  assert.ok(
+    Math.abs(clampFabTopPercent('abc', { height: 40, viewportHeight: 800 }) - DEFAULT_FAB_TOP_PERCENT) < 1e-9
+  );
+});
+
+test('DEFAULT_CONFIG stores the floating sidebar position', () => {
+  assert.equal(typeof DEFAULT_CONFIG.fabTopPercent, 'number');
+  assert.equal(mergeConfig({ fabTopPercent: 30 }).fabTopPercent, 30);
+  assert.equal(mergeConfig(null).fabTopPercent, 56);
 });

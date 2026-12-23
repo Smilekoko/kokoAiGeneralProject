@@ -680,6 +680,17 @@ const SHADOW_UI_CSS = `
   display: flex;
   align-items: center;
   user-select: none;
+  cursor: grab;
+  /* 允许用手指上下拖动，而不是触发页面滚动 */
+  touch-action: none;
+}
+
+.ds-fab-wrap.ds-fab-dragging {
+  cursor: grabbing;
+}
+
+.ds-fab-wrap.ds-fab-dragging .ds-fab-panel {
+  transition: none;
 }
 
 .ds-fab-panel {

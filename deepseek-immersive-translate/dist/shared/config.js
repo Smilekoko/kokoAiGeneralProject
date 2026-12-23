@@ -104,6 +104,8 @@ export const DEFAULT_CONFIG = {
   bilingualTheme: 'quote',
   displayMode: 'bilingual', // 'bilingual' | 'translationOnly'
   showFloatingBall: true,
+  // 右侧悬浮控制条（小侧边栏）的中心点位置，占视口高度的百分比，上下拖动后保存
+  fabTopPercent: 56,
   enableHoverShortcut: true,
   hoverModifier: 'Alt', // 'Alt' | 'Control' | 'Shift'
   batchSize: 4,
