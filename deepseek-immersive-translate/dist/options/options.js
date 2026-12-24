@@ -40,7 +40,6 @@ const els = {
 
   themeCards: document.getElementById('themeCards'),
   themePreviewBlock: document.getElementById('themePreviewBlock'),
-  displayMode: document.getElementById('displayMode'),
   showFloatingBall: document.getElementById('showFloatingBall'),
   batchSize: document.getElementById('batchSize'),
   batchSizeVal: document.getElementById('batchSizeVal'),
@@ -252,7 +251,6 @@ function fillForm(config) {
   els.hoverModifier.value = config.hoverModifier;
 
   setSelectedTheme(config.bilingualTheme);
-  els.displayMode.value = config.displayMode;
   els.showFloatingBall.checked = Boolean(config.showFloatingBall);
 
   els.batchSize.value = String(config.batchSize);
@@ -286,7 +284,7 @@ function collectFormConfig() {
     enableHoverShortcut: els.enableHoverShortcut.checked,
     hoverModifier: els.hoverModifier.value,
     bilingualTheme: selectedTheme,
-    displayMode: els.displayMode.value,
+    displayMode: 'bilingual',
     showFloatingBall: els.showFloatingBall.checked,
     batchSize: Number(els.batchSize.value),
     concurrency: Number(els.concurrency.value),

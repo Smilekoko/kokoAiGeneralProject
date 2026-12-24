@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_CONFIG,
   MODELS,
@@ -27,6 +31,12 @@ import {
   clampFabCenterY,
   clampFabTopPercent
 } from '../src/shared/fab-position.js';
+import {
+  findInjectionContainer,
+  hasPreservedMedia,
+  maskOriginalContent,
+  unmaskOriginalContent
+} from '../src/shared/translation-mask.js';
 import {
   formatWordDictionaryPlainText,
   isWordOrPhraseQuery,
@@ -325,4 +335,271 @@ test('DEFAULT_CONFIG stores the floating sidebar position', () => {
   assert.equal(typeof DEFAULT_CONFIG.fabTopPercent, 'number');
   assert.equal(mergeConfig({ fabTopPercent: 30 }).fabTopPercent, 30);
   assert.equal(mergeConfig(null).fabTopPercent, 56);
+});
+
+test('floating sidebar expands and collapses on dot click rather than hover', () => {
+  const testDir = path.dirname(fileURLToPath(import.meta.url));
+  const stylesSrc = fs.readFileSync(path.resolve(testDir, '../src/content/styles.js'), 'utf8');
+  const controllerSrc = fs.readFileSync(
+    path.resolve(testDir, '../src/content/immersive-controller.js'),
+    'utf8'
+  );
+
+  // CSS 不再通过 hover 弹出，只通过 .expanded 控制展开
+  assert.doesNotMatch(stylesSrc, /\.ds-fab-wrap:hover\s+\.ds-fab-panel/);
+  assert.match(stylesSrc, /\.ds-fab-panel\.expanded\s*\{[\s\S]*?transform:\s*translateX\(0\)/);
+  assert.match(stylesSrc, /\.ds-fab-wrap\s*\{[\s\S]*?pointer-events:\s*none/);
+  assert.match(stylesSrc, /\.ds-fab-panel\s*\{[\s\S]*?pointer-events:\s*auto/);
+
+  // 运行轻量化模拟 DOM 验证点击小圆点弹出/收起，且不会误触发整页翻译
+  const createEl = (tag) => {
+    const classes = new Set();
+    const attrs = new Map();
+    const listeners = new Map();
+    return {
+      tagName: tag.toUpperCase(),
+      style: {},
+      title: '',
+      textContent: '',
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+        contains: (c) => classes.has(c),
+        toggle: (c, force) => {
+          const next = force === undefined ? !classes.has(c) : Boolean(force);
+          if (next) classes.add(c);
+          else classes.delete(c);
+          return next;
+        }
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => attrs.get(k) ?? null,
+      addEventListener: (type, fn) => {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      dispatch: (type, event = {}) => {
+        for (const fn of listeners.get(type) || []) fn(event);
+      },
+      getBoundingClientRect: () => ({ top: 400, height: 40 }),
+      remove: () => {}
+    };
+  };
+
+  const panel = createEl('div');
+  const mainBtn = createEl('button');
+  const toggleBtn = createEl('button');
+  const modeBtn = createEl('button');
+  const settingsBtn = createEl('button');
+  const hideBtn = createEl('button');
+  const badge = createEl('span');
+  const bySelector = {
+    '.ds-fab-panel': panel,
+    '.ds-fab-main': mainBtn,
+    '.ds-fab-toggle': toggleBtn,
+    '.ds-fab-mode': modeBtn,
+    '.ds-fab-settings': settingsBtn,
+    '.ds-fab-hide': hideBtn,
+    '.ds-fab-badge': badge
+  };
+
+  const wrap = createEl('div');
+  wrap.querySelector = (sel) => bySelector[sel] || null;
+  const shadowRoot = { appendChild: () => {} };
+
+  const sandbox = {
+    window: {
+      location: { hostname: 'example.com' },
+      innerHeight: 800,
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    },
+    document: {
+      addEventListener: () => {},
+      createElement: () => wrap,
+      documentElement: createEl('html')
+    },
+    isDomainExcluded,
+    clampFabTopPercent,
+    clampFabCenterY,
+    centerYToPercent,
+    findInjectionContainer,
+    maskOriginalContent,
+    unmaskOriginalContent,
+    saveConfig: () => Promise.resolve(),
+    isExtensionContextValid: () => true,
+    safeRuntimeSendMessage: () => Promise.resolve({ ok: true }),
+    setTimeout,
+    clearTimeout
+  };
+  vm.createContext(sandbox);
+  const ImmersiveController = vm.runInContext(`${controllerSrc}\nImmersiveController;`, sandbox);
+
+  let toggleCount = 0;
+  const ctrl = new ImmersiveController(shadowRoot, () => ({ ...DEFAULT_CONFIG, showFloatingBall: true }));
+  ctrl.toggleImmersive = () => {
+    toggleCount++;
+  };
+
+  // 默认收起
+  assert.equal(ctrl.fabExpanded, false);
+  assert.equal(panel.classList.contains('expanded'), false);
+  assert.equal(mainBtn.getAttribute('aria-expanded'), 'false');
+
+  // 第一次点击小圆点 -> 弹出，且不触发整页翻译
+  mainBtn.dispatch('click', { target: mainBtn });
+  assert.equal(ctrl.fabExpanded, true);
+  assert.equal(panel.classList.contains('expanded'), true);
+  assert.equal(mainBtn.getAttribute('aria-expanded'), 'true');
+  assert.equal(toggleCount, 0);
+
+  // 点击“沉浸翻译”按钮 -> 触发整页翻译
+  toggleBtn.dispatch('click', { target: toggleBtn });
+  assert.equal(toggleCount, 1);
+
+  // 第二次点击小圆点 -> 收起
+  mainBtn.dispatch('click', { target: mainBtn });
+  assert.equal(ctrl.fabExpanded, false);
+  assert.equal(panel.classList.contains('expanded'), false);
+  assert.equal(mainBtn.getAttribute('aria-expanded'), 'false');
+
+  // 翻译后默认双语对照，按钮文案为“仅看译文 / 双语对照”，切换时不写入全局默认配置
+  assert.equal(modeBtn.textContent, '仅看译文');
+  ctrl.active = true;
+  ctrl.setDisplayMode('translationOnly');
+  assert.equal(modeBtn.textContent, '双语对照');
+  ctrl.setDisplayMode('bilingual');
+  assert.equal(modeBtn.textContent, '仅看译文');
+});
+
+test('translationOnly mask hides original text non-destructively and preserves media & single links', () => {
+  const testDir = path.dirname(fileURLToPath(import.meta.url));
+  const stylesSrc = fs.readFileSync(path.resolve(testDir, '../src/content/styles.js'), 'utf8');
+
+  // 不再把宿主字号压成 0，改为继承真实排版样式
+  assert.doesNotMatch(stylesSrc, /font-size:\s*0\s*!important/);
+  assert.doesNotMatch(stylesSrc, /--ds-orig-fs/);
+  assert.match(stylesSrc, /html\[data-ds-it-mode="translationOnly"\]\s+\[data-ds-it-orig-hidden="1"\]/);
+  assert.match(stylesSrc, /font-weight:\s*inherit\s*!important/);
+
+  const makeText = (value) => ({ nodeType: 3, nodeValue: value, parentNode: null });
+  const makeEl = (tag, { classes = [], children = [], display = 'block' } = {}) => {
+    const classSet = new Set(classes);
+    const attrs = new Map();
+    const el = {
+      nodeType: 1,
+      tagName: tag.toUpperCase(),
+      childNodes: [],
+      children: [],
+      parentNode: null,
+      _display: display,
+      classList: {
+        contains: (c) => classSet.has(c)
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => attrs.get(k) ?? null,
+      hasAttribute: (k) => attrs.has(k),
+      removeAttribute: (k) => attrs.delete(k)
+    };
+    for (const child of children) {
+      child.parentNode = el;
+      el.childNodes.push(child);
+      if (child.nodeType === 1) el.children.push(child);
+    }
+    return el;
+  };
+  const getCleanText = (node) => {
+    if (!node) return '';
+    if (node.nodeType === 3) return node.nodeValue || '';
+    if (node.classList?.contains('ds-it-block')) return '';
+    return (node.childNodes || []).map(getCleanText).join('').replace(/\s+/g, ' ').trim();
+  };
+  const getComputedStyleFn = (node) => ({ display: node._display || 'block' });
+
+  // 1. 单链接标题应定位到 <a>，保留可点击性
+  const titleLink = makeEl('a', { display: 'inline', children: [makeText('Hello DeepSeek')] });
+  const heading = makeEl('h2', { children: [titleLink] });
+  assert.equal(findInjectionContainer(heading, { getCleanText, getComputedStyleFn }), titleLink);
+
+  // 2. flex 链接内含图标 + span 文字时，应下钻到 <span>，图标保持原样
+  const iconSvg = makeEl('svg', { display: 'inline-block' });
+  const labelSpan = makeEl('span', { display: 'inline', children: [makeText('Read Guide')] });
+  const flexLink = makeEl('a', { display: 'inline-flex', children: [iconSvg, labelSpan] });
+  const listItem = makeEl('li', { children: [flexLink] });
+  assert.equal(findInjectionContainer(listItem, { getCleanText, getComputedStyleFn }), labelSpan);
+
+  // 3. 混合段落不迁移节点、保留图片/图标、隐藏纯文本子元素，并可无损恢复
+  const rawText1 = makeText('Hello ');
+  const strongEl = makeEl('strong', { display: 'inline', children: [makeText('world')] });
+  const iconWrap = makeEl('span', {
+    display: 'inline-flex',
+    children: [makeEl('img'), makeText(' badge')]
+  });
+  const trBlock = makeEl('font', { classes: ['ds-it-block'], children: [makeText('你好世界')] });
+  const para = makeEl('p', { children: [rawText1, strongEl, iconWrap, trBlock] });
+
+  assert.equal(hasPreservedMedia(iconWrap), true);
+  assert.equal(hasPreservedMedia(strongEl), false);
+
+  const stateMap = new WeakMap();
+  assert.equal(maskOriginalContent(para, stateMap), true);
+  // 文本节点原位清空且未被迁移（React 安全）
+  assert.equal(rawText1.parentNode, para);
+  assert.equal(rawText1.nodeValue, '');
+  // 纯文本子元素隐藏，含图片的容器不隐藏仅清空其内部文字
+  assert.equal(strongEl.getAttribute('data-ds-it-orig-hidden'), '1');
+  assert.equal(iconWrap.getAttribute('data-ds-it-orig-hidden'), null);
+  assert.equal(iconWrap.childNodes[1].nodeValue, '');
+  // 译文块不受影响
+  assert.equal(trBlock.getAttribute('data-ds-it-orig-hidden'), null);
+  assert.equal(trBlock.childNodes[0].nodeValue, '你好世界');
+
+  // 恢复原文后完全还原
+  assert.equal(unmaskOriginalContent(para, stateMap), true);
+  assert.equal(rawText1.nodeValue, 'Hello ');
+  assert.equal(strongEl.getAttribute('data-ds-it-orig-hidden'), null);
+  assert.equal(iconWrap.childNodes[1].nodeValue, ' badge');
+});
+
+test('startImmersive always defaults to bilingual mode even if saved config had translationOnly', () => {
+  const testDir = path.dirname(fileURLToPath(import.meta.url));
+  const controllerSrc = fs.readFileSync(
+    path.resolve(testDir, '../src/content/immersive-controller.js'),
+    'utf8'
+  );
+  const docEl = {
+    attrs: new Map(),
+    setAttribute(k, v) { this.attrs.set(k, String(v)); },
+    getAttribute(k) { return this.attrs.get(k); }
+  };
+  const sandbox = {
+    window: { location: { hostname: 'example.com' }, innerHeight: 800, addEventListener: () => {}, removeEventListener: () => {} },
+    document: { addEventListener: () => {}, documentElement: docEl, body: {} },
+    isDomainExcluded,
+    clampFabTopPercent,
+    clampFabCenterY,
+    centerYToPercent,
+    findInjectionContainer,
+    maskOriginalContent,
+    unmaskOriginalContent,
+    ensurePageImmersiveStyles: () => {},
+    extractTranslatableBlocks: () => [],
+    IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
+    isExtensionContextValid: () => true,
+    safeRuntimeSendMessage: () => Promise.resolve({ ok: true }),
+    saveConfig: () => Promise.resolve(),
+    setTimeout,
+    clearTimeout
+  };
+  vm.createContext(sandbox);
+  const ImmersiveController = vm.runInContext(`${controllerSrc}\nImmersiveController;`, sandbox);
+
+  const ctrl = new ImmersiveController(
+    { appendChild: () => {} },
+    () => ({ ...DEFAULT_CONFIG, apiKey: 'sk-test', showFloatingBall: false, displayMode: 'translationOnly' })
+  );
+  ctrl.startImmersive();
+  assert.equal(ctrl.displayMode, 'bilingual');
+  assert.equal(docEl.getAttribute('data-ds-it-mode'), 'bilingual');
 });

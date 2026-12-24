@@ -278,7 +278,8 @@ const RE_LATIN = /[A-Za-z]/g;
 const RE_LETTER_OR_CJK = /[A-Za-z\u00c0-\u024f\u0400-\u04ff\u3040-\u30ff\uac00-\ud7af\u4e00-\u9fff]/g;
 const RE_URL_ONLY = /^(https?:\/\/|www\.|mailto:)[^\s]+$/i;
 const RE_EMAIL_ONLY = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const RE_NUMBER_UNIT_ONLY = /^[\s\d.,:%$€£¥+\-*/=<>()[\]{}|\\/~^@#!?'"`·•–—]+$/;function shouldSkipTextForImmersive(rawText, targetLang = 'zh-CN') {
+const RE_NUMBER_UNIT_ONLY = /^[\s\d.,:%$€£¥+\-*/=<>()[\]{}|\\/~^@#!?'"`·•–—]+$/;
+function shouldSkipTextForImmersive(rawText, targetLang = 'zh-CN') {
   const text = (rawText || '').replace(/\s+/g, ' ').trim();
   if (!text) return true;
   if (text.length < 2) return true;
@@ -317,7 +318,8 @@ const RE_NUMBER_UNIT_ONLY = /^[\s\d.,:%$€£¥+\-*/=<>()[\]{}|\\/~^@#!?'"`·•
 
 // ===== src/shared/audio-player.js =====
 let activeAudioCtx = null;
-let activeAudioSource = null;function stopActiveSpeech() {
+let activeAudioSource = null;
+function stopActiveSpeech() {
   if (activeAudioSource) {
     try {
       activeAudioSource.onended = null;
@@ -421,7 +423,8 @@ function playViaBrowserSpeech(text, langCode, onEnded) {
 /**
  * Plays pronunciation strictly when invoked by user click.
  * Uses DeepSeek AI TTS (/v1/tools/tts) first, with graceful browser SpeechSynthesis fallback.
- */async function playAiSpeech({
+ */
+async function playAiSpeech({
   text,
   lang = 'en',
   voiceId = '',
@@ -485,7 +488,8 @@ function playViaBrowserSpeech(text, langCode, onEnded) {
 /**
  * Computes a viewport-safe (left, top) position for the selection popover,
  * dynamically adapting as the popover's rendered height grows or shrinks.
- */function computePopoverPosition({
+ */
+function computePopoverPosition({
   anchor = {},
   popoverWidth = 390,
   popoverHeight = 240,
@@ -574,11 +578,9 @@ function playViaBrowserSpeech(text, langCode, onEnded) {
 /**
  * 右侧悬浮翻译控制条（小侧边栏）的纵向位置计算。
  * 位置以「元素中心点占视口高度的百分比」保存（默认 56）。
- */
-const DEFAULT_FAB_TOP_PERCENT = 56;
+ */const DEFAULT_FAB_TOP_PERCENT = 56;
 
-/** 把中心点像素值限制在视口内（上下留出 margin，元素整体不超出屏幕） */
-function clampFabCenterY(centerY, { height = 0, viewportHeight = 0, margin = 8 } = {}) {
+/** 把中心点像素值限制在视口内（上下留出 margin，元素整体不超出屏幕） */function clampFabCenterY(centerY, { height = 0, viewportHeight = 0, margin = 8 } = {}) {
   const vh = Number(viewportHeight);
   const raw = Number(centerY);
   if (!Number.isFinite(vh) || vh <= 0) {
@@ -592,8 +594,7 @@ function clampFabCenterY(centerY, { height = 0, viewportHeight = 0, margin = 8 }
   return Math.min(max, Math.max(min, raw));
 }
 
-/** 中心点像素 → 视口高度百分比 */
-function centerYToPercent(centerY, viewportHeight) {
+/** 中心点像素 → 视口高度百分比 */function centerYToPercent(centerY, viewportHeight) {
   const vh = Number(viewportHeight);
   if (!Number.isFinite(vh) || vh <= 0) return DEFAULT_FAB_TOP_PERCENT;
   const raw = Number(centerY);
@@ -601,8 +602,7 @@ function centerYToPercent(centerY, viewportHeight) {
   return (raw / vh) * 100;
 }
 
-/** 把保存的百分比夹到合法范围；非法值回落到默认位置 */
-function clampFabTopPercent(percent, { height = 0, viewportHeight = 0, margin = 8 } = {}) {
+/** 把保存的百分比夹到合法范围；非法值回落到默认位置 */function clampFabTopPercent(percent, { height = 0, viewportHeight = 0, margin = 8 } = {}) {
   const raw = Number(percent);
   const vh = Number(viewportHeight);
   if (!Number.isFinite(vh) || vh <= 0) {
@@ -612,6 +612,172 @@ function clampFabTopPercent(percent, { height = 0, viewportHeight = 0, margin = 
   const basePercent = Number.isFinite(raw) ? raw : DEFAULT_FAB_TOP_PERCENT;
   const centerPx = (basePercent / 100) * vh;
   return centerYToPercent(clampFabCenterY(centerPx, { height, viewportHeight: vh, margin }), vh);
+}
+
+// ===== src/shared/translation-mask.js =====
+/**
+ * 仅看译文模式下的非破坏性原文遮罩与注入容器定位工具。
+ * - 不修改宿主元素的 font-size / line-height，保留原有排版间距、标题字重、列表序号与深浅色主题继承。
+ * - 不迁移已有 DOM 节点，仅对文本节点暂存置空、对纯文本子元素加隐藏属性，兼容 React/Vue 等 SPA。
+ * - 保留图片、SVG 图标、表单控件等媒体元素，并尽量保持单链接标题/卡片的可点击性。
+ */
+const PRESERVED_MEDIA_TAGS = new Set([
+  'IMG', 'PICTURE', 'SVG', 'VIDEO', 'AUDIO', 'CANVAS',
+  'IFRAME', 'OBJECT', 'EMBED', 'INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'HR', 'MATH'
+]);
+
+const IGNORED_NON_VISUAL_TAGS = new Set([
+  'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'
+]);
+
+const FLEX_OR_GRID_DISPLAY = /^(inline-)?(flex|grid)$/;
+
+function isExtensionNode(node) {
+  return Boolean(
+    node?.classList?.contains?.('ds-it-block') ||
+    node?.hasAttribute?.('data-ds-it-ui')
+  );
+}
+
+/** 判断元素自身或后代是否包含需要保留的媒体 / 交互控件 */
+function hasPreservedMedia(el) {
+  if (!el || el.nodeType !== 1) return false;
+  if (isExtensionNode(el) || IGNORED_NON_VISUAL_TAGS.has(el.tagName)) return false;
+  if (PRESERVED_MEDIA_TAGS.has(el.tagName)) return true;
+
+  for (const child of el.children || []) {
+    if (hasPreservedMedia(child)) return true;
+  }
+  return false;
+}
+
+function hasDirectNonWhitespaceText(el) {
+  for (const node of el.childNodes || []) {
+    if (node.nodeType === 3 && node.nodeValue && node.nodeValue.trim().length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 为待翻译块寻找最贴近真实文字的注入容器：
+ * 例如 <h2><a href="...">Title</a></h2> 会定位到 <a>，
+ * <li><a style="display:inline-flex"><svg/><span>Item</span></a></li> 会定位到 <span>，
+ * 从而保留原有字体样式、颜色与超链接点击行为。
+ */
+function findInjectionContainer(el, {
+  getCleanText,
+  getComputedStyleFn = (node) => (typeof window !== 'undefined' && window.getComputedStyle ? window.getComputedStyle(node) : null),
+  skipTags = null,
+  maxDepth = 5
+} = {}) {
+  if (!el || el.nodeType !== 1 || typeof getCleanText !== 'function') return el;
+
+  const rootText = getCleanText(el);
+  if (!rootText) return el;
+
+  const findSingleTextChild = (parent) => {
+    if (hasDirectNonWhitespaceText(parent)) return null;
+    let found = null;
+    for (const child of parent.children || []) {
+      if (isExtensionNode(child)) continue;
+      if (IGNORED_NON_VISUAL_TAGS.has(child.tagName)) continue;
+      if (PRESERVED_MEDIA_TAGS.has(child.tagName)) continue;
+      if (skipTags && skipTags.has(child.tagName)) continue;
+      const text = getCleanText(child);
+      if (!text) continue;
+      if (found) return null; // 多于一个含文本的子节点，不能下钻
+      found = child;
+    }
+    if (!found || getCleanText(found) !== rootText) return null;
+    return found;
+  };
+
+  let curr = el;
+  for (let depth = 0; depth < maxDepth; depth++) {
+    const onlyChild = findSingleTextChild(curr);
+    if (!onlyChild) break;
+
+    const cs = getComputedStyleFn(onlyChild);
+    const display = cs?.display || '';
+    if (FLEX_OR_GRID_DISPLAY.test(display)) {
+      // flex/grid 容器（如带图标的链接）：如果内部还有单一文本子节点则继续下钻；
+      // 若本身是 <a> 且直接包含文字，也允许注入到 <a> 以保留可点击性。
+      const nested = findSingleTextChild(onlyChild);
+      if (nested) {
+        curr = onlyChild;
+        continue;
+      }
+      if (onlyChild.tagName === 'A') {
+        curr = onlyChild;
+      }
+      break;
+    }
+
+    curr = onlyChild;
+  }
+
+  return curr;
+}
+
+/**
+ * 隐藏容器内的原文（仅保留译文与图片/图标等媒体元素）。
+ * 使用 WeakMap 记录原始状态，确保可无损还原。
+ */
+function maskOriginalContent(container, stateMap) {
+  if (!container || !stateMap || stateMap.has(container)) return false;
+
+  const hiddenEls = [];
+  const blankedTexts = [];
+
+  const walk = (parent) => {
+    for (const node of parent.childNodes || []) {
+      if (node.nodeType === 3) {
+        if (node.nodeValue && node.nodeValue.length > 0) {
+          blankedTexts.push({ node, value: node.nodeValue });
+          node.nodeValue = '';
+        }
+        continue;
+      }
+
+      if (node.nodeType !== 1) continue;
+      if (isExtensionNode(node)) continue;
+      if (IGNORED_NON_VISUAL_TAGS.has(node.tagName)) continue;
+      if (PRESERVED_MEDIA_TAGS.has(node.tagName)) continue;
+
+      if (hasPreservedMedia(node)) {
+        walk(node);
+      } else {
+        node.setAttribute('data-ds-it-orig-hidden', '1');
+        hiddenEls.push(node);
+      }
+    }
+  };
+
+  walk(container);
+  stateMap.set(container, { hiddenEls, blankedTexts });
+  return true;
+}
+
+/** 恢复由 maskOriginalContent 隐藏的原文节点与子元素 */
+function unmaskOriginalContent(container, stateMap) {
+  if (!container || !stateMap) return false;
+  const state = stateMap.get(container);
+  if (!state) return false;
+
+  stateMap.delete(container);
+
+  for (const el of state.hiddenEls) {
+    el.removeAttribute('data-ds-it-orig-hidden');
+  }
+  for (const entry of state.blankedTexts) {
+    // 若页面自身框架已改写了该文本节点，则不覆盖最新内容
+    if (entry.node.nodeValue === '') {
+      entry.node.nodeValue = entry.value;
+    }
+  }
+  return true;
 }
 
 // ===== src/content/styles.js =====
@@ -731,24 +897,26 @@ html[data-ds-it-mode="original"] .ds-it-block[data-ds-it-page="1"] {
   display: none !important;
 }
 
-html[data-ds-it-mode="translationOnly"] [data-ds-it-host="1"][data-ds-it-page="1"] {
-  font-size: 0 !important;
-  line-height: 0 !important;
-  color: transparent !important;
-}
-
-html[data-ds-it-mode="translationOnly"] [data-ds-it-host="1"][data-ds-it-page="1"] > :not(.ds-it-block) {
+html[data-ds-it-mode="translationOnly"] [data-ds-it-orig-hidden="1"] {
   display: none !important;
 }
 
-html[data-ds-it-mode="translationOnly"] [data-ds-it-host="1"][data-ds-it-page="1"] > .ds-it-block {
-  font-size: var(--ds-orig-fs, 16px) !important;
-  line-height: var(--ds-orig-lh, 1.65) !important;
-  color: var(--ds-orig-color, inherit) !important;
-  margin-top: 0 !important;
-  border: none !important;
-  background: transparent !important;
+html[data-ds-it-mode="translationOnly"] .ds-it-block[data-ds-it-page="1"][data-ds-it-done="1"] {
+  display: inline !important;
+  margin: 0 !important;
   padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  font-style: inherit !important;
+  line-height: inherit !important;
+  letter-spacing: inherit !important;
+  color: inherit !important;
+  text-decoration: inherit !important;
+  white-space: inherit !important;
   opacity: 1 !important;
 }
 `;
@@ -1297,16 +1465,13 @@ const SHADOW_UI_CSS = `
   display: flex;
   align-items: center;
   user-select: none;
-  cursor: grab;
+  pointer-events: none;
   /* 允许用手指上下拖动，而不是触发页面滚动 */
   touch-action: none;
 }
 
-.ds-fab-wrap.ds-fab-dragging {
-  cursor: grabbing;
-}
-
 .ds-fab-wrap.ds-fab-dragging .ds-fab-panel {
+  cursor: grabbing;
   transition: none;
 }
 
@@ -1321,11 +1486,12 @@ const SHADOW_UI_CSS = `
   border-right: none;
   border-radius: 999px 0 0 999px;
   box-shadow: 0 8px 26px rgba(15, 23, 42, 0.14);
+  pointer-events: auto;
+  cursor: grab;
   transform: translateX(calc(100% - 40px));
   transition: transform 0.22s cubic-bezier(0.2, 0.85, 0.3, 1);
 }
 
-.ds-fab-wrap:hover .ds-fab-panel,
 .ds-fab-panel.expanded {
   transform: translateX(0);
 }
@@ -1344,6 +1510,16 @@ const SHADOW_UI_CSS = `
   flex-shrink: 0;
   box-shadow: 0 3px 10px rgba(77, 107, 254, 0.38);
   position: relative;
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ds-fab-main:hover {
+  filter: brightness(1.08);
+  transform: scale(1.05);
+}
+
+.ds-fab-main:active {
+  transform: scale(0.96);
 }
 
 .ds-fab-main.active {
@@ -1369,6 +1545,9 @@ const SHADOW_UI_CSS = `
 }
 
 .ds-fab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 26px;
   padding: 0 8px;
   border: 1px solid rgba(15, 23, 42, 0.1);
@@ -1377,6 +1556,7 @@ const SHADOW_UI_CSS = `
   color: #334155;
   font-size: 11.5px;
   font-weight: 500;
+  line-height: 1;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.12s;
@@ -2658,6 +2838,9 @@ class ImmersiveController {
     this.trackedBlocks = new Set();
     this.pendingQueue = [];
     this.inFlightBlocks = new Set();
+    this.blockContainerMap = new WeakMap();
+    this.maskStateMap = new WeakMap();
+    this.maskedContainers = new Set();
     this.translatedCount = 0;
     this.totalCount = 0;
     this.batchTimer = null;
@@ -2667,6 +2850,7 @@ class ImmersiveController {
     this.mutationTimer = null;
 
     this.fabWrap = null;
+    this.fabExpanded = false;
     this.toastEl = null;
     this.toastTimer = null;
     this.fabHiddenForTab = false;
@@ -2695,10 +2879,9 @@ class ImmersiveController {
     });
 
     if (this.active) {
-      this.setDisplayMode(config.displayMode || 'bilingual');
       if (this.activeTargetLang && this.activeTargetLang !== config.targetLang) {
         // Re-translate page cleanly when user changes target language while active
-        this.startImmersive();
+        this.startImmersive({ preserveDisplayMode: true });
       }
     }
 
@@ -2706,12 +2889,13 @@ class ImmersiveController {
   }
 
   setDisplayMode(mode) {
-    this.displayMode = mode;
+    this.displayMode = mode === 'translationOnly' ? 'translationOnly' : 'bilingual';
     if (this.active) {
-      document.documentElement.setAttribute('data-ds-it-mode', mode);
+      document.documentElement.setAttribute('data-ds-it-mode', this.displayMode);
     } else {
       document.documentElement.setAttribute('data-ds-it-mode', 'original');
     }
+    this.syncTranslationOnlyMasks();
     this.updateFloatingBall();
   }
 
@@ -2735,7 +2919,7 @@ class ImmersiveController {
     });
   }
 
-  startImmersive() {
+  startImmersive({ preserveDisplayMode = false } = {}) {
     if (!isExtensionContextValid()) {
       this.notifyContextInvalidated();
       return;
@@ -2751,10 +2935,13 @@ class ImmersiveController {
     }
 
     ensurePageImmersiveStyles();
+    // 重新扫描前先恢复所有遮罩，确保 getCleanText 读取的是完整原文
+    this.unmaskAll();
     this.active = true;
     this.sessionToken++;
     this.activeTargetLang = config.targetLang;
-    this.displayMode = config.displayMode || 'bilingual';
+    // 每次开启翻译默认进入双语对照模式；仅在翻译中切换目标语言时保留当前显示模式
+    this.displayMode = preserveDisplayMode ? this.displayMode : 'bilingual';
     this.trackedBlocks.clear();
     this.pendingQueue = [];
     this.inFlightBlocks.clear();
@@ -2770,11 +2957,12 @@ class ImmersiveController {
   stopImmersive() {
     this.active = false;
     this.sessionToken++;
+    this.unmaskAll();
     document.documentElement.setAttribute('data-ds-it-mode', 'original');
     this.teardownObservers();
     // Clean up any in-progress loading placeholders so restarting is clean
     for (const el of this.inFlightBlocks) {
-      const loading = el.querySelector(':scope > .ds-it-block.ds-it-loading');
+      const loading = this.findBlockInHost(el, '.ds-it-block.ds-it-loading');
       if (loading) loading.remove();
     }
     this.pendingQueue = [];
@@ -2861,13 +3049,20 @@ class ImmersiveController {
       this.totalCount++;
 
       // If already translated in the same target language, reuse it cleanly
-      const existingBlock = el.querySelector(':scope > .ds-it-block[data-ds-it-done="1"]');
+      const existingBlock = this.findBlockInHost(el, '.ds-it-block[data-ds-it-done="1"]');
       if (existingBlock && existingBlock.getAttribute('data-ds-it-lang') === config.targetLang) {
+        if (existingBlock.parentElement) {
+          this.blockContainerMap.set(el, existingBlock.parentElement);
+        }
         existingBlock.setAttribute('data-ds-it-page', '1');
         el.setAttribute('data-ds-it-page', '1');
+        if (this.active && this.displayMode === 'translationOnly') {
+          this.maskBlock(el);
+        }
         this.translatedCount++;
         continue;
       } else if (existingBlock) {
+        this.unmaskBlock(el);
         existingBlock.remove();
       }
 
@@ -2882,7 +3077,7 @@ class ImmersiveController {
     if (!this.active) return;
     if (!document.contains(el)) return;
     if (this.inFlightBlocks.has(el)) return;
-    if (el.querySelector(':scope > .ds-it-block[data-ds-it-done="1"]')) return;
+    if (this.findBlockInHost(el, '.ds-it-block[data-ds-it-done="1"]')) return;
 
     const text = getCleanText(el);
     if (!text) return;
@@ -2995,24 +3190,68 @@ class ImmersiveController {
     }
   }
 
-  captureOriginalMetrics(el, blockEl) {
-    try {
-      const cs = window.getComputedStyle(el);
-      if (cs.fontSize) blockEl.style.setProperty('--ds-orig-fs', cs.fontSize);
-      if (cs.lineHeight && cs.lineHeight !== 'normal') {
-        blockEl.style.setProperty('--ds-orig-lh', cs.lineHeight);
-      }
-      if (cs.color) blockEl.style.setProperty('--ds-orig-color', cs.color);
-    } catch {
-      // ignore
+  getInjectionContainer(el) {
+    const cached = this.blockContainerMap.get(el);
+    if (cached && el.contains(cached)) return cached;
+    const container = findInjectionContainer(el, {
+      getCleanText,
+      skipTags: SKIP_TAGS
+    });
+    this.blockContainerMap.set(el, container);
+    return container;
+  }
+
+  findBlockInHost(el, selector = '.ds-it-block') {
+    const cached = this.blockContainerMap.get(el);
+    if (cached && el.contains(cached)) {
+      const direct = cached.querySelector(`:scope > ${selector}`);
+      if (direct) return direct;
+    }
+    return el.querySelector(selector);
+  }
+
+  maskBlock(el) {
+    const doneBlock = this.findBlockInHost(el, '.ds-it-block[data-ds-it-done="1"][data-ds-it-page="1"]');
+    if (!doneBlock) return;
+    const container = doneBlock.parentElement || this.getInjectionContainer(el);
+    if (maskOriginalContent(container, this.maskStateMap)) {
+      this.maskedContainers.add(container);
+    }
+  }
+
+  unmaskBlock(el) {
+    const block = this.findBlockInHost(el);
+    const container = block?.parentElement || this.blockContainerMap.get(el) || el;
+    if (unmaskOriginalContent(container, this.maskStateMap)) {
+      this.maskedContainers.delete(container);
+    }
+  }
+
+  unmaskAll() {
+    for (const container of this.maskedContainers) {
+      unmaskOriginalContent(container, this.maskStateMap);
+    }
+    this.maskedContainers.clear();
+  }
+
+  syncTranslationOnlyMasks() {
+    if (!this.active || this.displayMode !== 'translationOnly') {
+      this.unmaskAll();
+      return;
+    }
+    for (const el of this.trackedBlocks) {
+      if (!document.contains(el)) continue;
+      this.maskBlock(el);
     }
   }
 
   attachLoadingPlaceholder(el, isPageBlock) {
     ensurePageImmersiveStyles();
+    this.unmaskBlock(el);
     this.removeBlockPlaceholder(el);
 
     const config = this.getConfig();
+    const container = this.getInjectionContainer(el);
     const block = document.createElement('font');
     block.className = 'ds-it-block ds-it-loading';
     block.setAttribute('data-theme', config.bilingualTheme || 'quote');
@@ -3021,19 +3260,19 @@ class ImmersiveController {
       el.setAttribute('data-ds-it-page', '1');
     }
     el.setAttribute('data-ds-it-host', '1');
-    this.captureOriginalMetrics(el, block);
 
     block.innerHTML = `<span class="ds-it-dots"><i></i><i></i><i></i></span>`;
-    el.appendChild(block);
+    container.appendChild(block);
     return block;
   }
 
   renderBlockTranslation(el, translation, isPageBlock) {
     const config = this.getConfig();
-    let block = el.querySelector(':scope > .ds-it-block');
+    const container = this.getInjectionContainer(el);
+    let block = this.findBlockInHost(el);
     if (!block) {
       block = document.createElement('font');
-      el.appendChild(block);
+      container.appendChild(block);
     }
 
     const cs = window.getComputedStyle(el);
@@ -3048,15 +3287,20 @@ class ImmersiveController {
       el.setAttribute('data-ds-it-page', '1');
     }
     el.setAttribute('data-ds-it-host', '1');
-    this.captureOriginalMetrics(el, block);
     block.textContent = translation;
+
+    if (isPageBlock && this.active && this.displayMode === 'translationOnly') {
+      this.maskBlock(el);
+    }
   }
 
   renderBlockError(el, originalText, message, isPageBlock) {
-    let block = el.querySelector(':scope > .ds-it-block');
+    this.unmaskBlock(el);
+    const container = this.getInjectionContainer(el);
+    let block = this.findBlockInHost(el);
     if (!block) {
       block = document.createElement('font');
-      el.appendChild(block);
+      container.appendChild(block);
     }
     block.className = 'ds-it-block ds-it-error';
     block.removeAttribute('data-ds-it-done');
@@ -3070,7 +3314,8 @@ class ImmersiveController {
   }
 
   removeBlockPlaceholder(el) {
-    const existing = el.querySelector(':scope > .ds-it-block');
+    this.unmaskBlock(el);
+    const existing = this.findBlockInHost(el);
     if (existing) existing.remove();
   }
 
@@ -3090,8 +3335,9 @@ class ImmersiveController {
     }
 
     // If already translated on hover-toggle (non-page mode), toggle visibility cleanly
-    const doneBlock = el.querySelector(':scope > .ds-it-block[data-ds-it-done="1"]');
+    const doneBlock = this.findBlockInHost(el, '.ds-it-block[data-ds-it-done="1"]');
     if (doneBlock && !isPageBlock) {
+      this.unmaskBlock(el);
       doneBlock.remove();
       el.removeAttribute('data-ds-it-host');
       return;
@@ -3190,6 +3436,7 @@ class ImmersiveController {
         this.fabWrap.remove();
         this.fabWrap = null;
       }
+      this.fabExpanded = false;
       if (this._fabDragCleanup) {
         this._fabDragCleanup();
         this._fabDragCleanup = null;
@@ -3205,10 +3452,9 @@ class ImmersiveController {
 
     const wrap = document.createElement('div');
     wrap.className = 'ds-fab-wrap';
-    wrap.title = '按住上下拖动可调整位置';
     wrap.innerHTML = `
       <div class="ds-fab-panel">
-        <button class="ds-fab-main" type="button" title="DeepSeek 沉浸式翻译 (Alt+T) · 按住上下拖动可移动">
+        <button class="ds-fab-main" type="button" aria-expanded="false" title="点击展开翻译菜单 · 按住上下拖动可移动">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/>
             <path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/>
@@ -3216,18 +3462,25 @@ class ImmersiveController {
           <span class="ds-fab-badge" style="display:none">0</span>
         </button>
         <button class="ds-fab-btn ds-fab-toggle" type="button">沉浸翻译</button>
-        <button class="ds-fab-btn ds-fab-mode" type="button" style="display:none">双语</button>
+        <button class="ds-fab-btn ds-fab-mode" type="button" style="display:none">仅看译文</button>
         <button class="ds-fab-btn ds-fab-settings" type="button" title="打开设置">设置</button>
         <button class="ds-fab-btn ds-fab-hide" type="button" title="本次浏览隐藏悬浮球">×</button>
       </div>
     `;
 
-    wrap.querySelector('.ds-fab-main').addEventListener('click', () => this.toggleImmersive());
+    const panel = wrap.querySelector('.ds-fab-panel');
+    wrap.querySelector('.ds-fab-main').addEventListener('click', () => {
+      this.setFabExpanded(!this.fabExpanded);
+    });
+    panel.addEventListener('click', (e) => {
+      if (!this.fabExpanded && e.target === panel) {
+        this.setFabExpanded(true);
+      }
+    });
     wrap.querySelector('.ds-fab-toggle').addEventListener('click', () => this.toggleImmersive());
     wrap.querySelector('.ds-fab-mode').addEventListener('click', () => {
       const next = this.displayMode === 'bilingual' ? 'translationOnly' : 'bilingual';
       this.setDisplayMode(next);
-      saveConfig({ displayMode: next }).catch(() => {});
     });
     wrap.querySelector('.ds-fab-settings').addEventListener('click', () => {
       if (!isExtensionContextValid()) {
@@ -3238,6 +3491,7 @@ class ImmersiveController {
     });
     wrap.querySelector('.ds-fab-hide').addEventListener('click', () => {
       this.fabHiddenForTab = true;
+      this.fabExpanded = false;
       this.renderFloatingBall();
     });
 
@@ -3352,19 +3606,32 @@ class ImmersiveController {
     };
   }
 
+  setFabExpanded(expanded) {
+    this.fabExpanded = Boolean(expanded);
+    this.updateFloatingBall();
+  }
+
   updateFloatingBall() {
     if (!this.fabWrap) return;
+    const panel = this.fabWrap.querySelector('.ds-fab-panel');
     const mainBtn = this.fabWrap.querySelector('.ds-fab-main');
     const toggleBtn = this.fabWrap.querySelector('.ds-fab-toggle');
     const modeBtn = this.fabWrap.querySelector('.ds-fab-mode');
     const badge = this.fabWrap.querySelector('.ds-fab-badge');
 
+    panel.classList.toggle('expanded', this.fabExpanded);
+    mainBtn.setAttribute('aria-expanded', String(this.fabExpanded));
+    mainBtn.title = this.fabExpanded
+      ? '点击收起翻译菜单 · 按住上下拖动可移动'
+      : '点击展开翻译菜单 · 按住上下拖动可移动';
+
     mainBtn.classList.toggle('active', this.active);
     toggleBtn.textContent = this.active ? '还原原文' : '沉浸翻译';
     toggleBtn.classList.toggle('active', this.active);
 
-    modeBtn.style.display = this.active ? 'inline-flex' : 'none';
-    modeBtn.textContent = this.displayMode === 'bilingual' ? '切仅译文' : '切双语';
+    modeBtn.style.display = this.active ? '' : 'none';
+    modeBtn.textContent = this.displayMode === 'bilingual' ? '仅看译文' : '双语对照';
+    modeBtn.title = this.displayMode === 'bilingual' ? '切换为仅看译文模式' : '切换为双语对照模式';
 
     if (this.active && this.translatedCount > 0) {
       badge.style.display = 'flex';

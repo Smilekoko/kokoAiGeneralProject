@@ -447,7 +447,7 @@ async function init() {
   currentConfig = await loadConfig();
   populateSelects(currentConfig);
   renderApiStatus(currentConfig);
-  renderDisplayMode(currentConfig.displayMode);
+  renderDisplayMode('bilingual');
   await queryActiveTabStatus();
 
   const openOpts = () => chrome.runtime.openOptionsPage();
@@ -470,7 +470,6 @@ async function init() {
 
   const handleModeClick = async (mode) => {
     renderDisplayMode(mode);
-    currentConfig = await saveConfig({ displayMode: mode });
     if (activeTab?.id) {
       chrome.tabs.sendMessage(activeTab.id, { type: 'SET_DISPLAY_MODE', mode }).catch(() => {});
     }

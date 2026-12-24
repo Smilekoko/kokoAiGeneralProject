@@ -36,6 +36,7 @@ function buildContentBundle() {
     { file: path.join(SRC, 'shared/audio-player.js'), stripExports: true },
     { file: path.join(SRC, 'shared/popover-layout.js'), stripExports: true },
     { file: path.join(SRC, 'shared/fab-position.js'), stripExports: true },
+    { file: path.join(SRC, 'shared/translation-mask.js'), stripExports: true },
     { file: path.join(SRC, 'content/styles.js'), stripExports: false },
     { file: path.join(SRC, 'content/dom-extractor.js'), stripExports: false },
     { file: path.join(SRC, 'content/selection-ui.js'), stripExports: false },
